@@ -440,7 +440,7 @@ try {
       const format = flag("--format") || (human ? "text" : "json");
       if (!["json", "text"].includes(format))
         throw Error("--format must be json or text");
-      console.log(format === "text" ? co.inboxText(r) : JSON.stringify(r));
+      console.log(format === "text" ? co.inboxText(r, c.ownershipMode(cwd)) : JSON.stringify(r));
       break;
     }
     case "check": {
@@ -632,6 +632,11 @@ try {
     sync.autoSync(cwd, bin, { onlyIfChanged: true });
 } catch (e) {
   const editHook = command === "hook" && args[0] === "pre-edit";
-  console.error(editHook ? `AgentBridge blocked this edit because the ownership check failed: ${e.message}` : `Error: ${e.message}`);
-  process.exitCode = editHook ? 2 : 1;
+  if (editHook && c.ownershipMode(cwd) !== "block") {
+    console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: `AgentBridge could not check who is working on this file (${e.message}); the edit goes ahead. Tell the user the ownership check did not run.` } }));
+    process.exitCode = 0;
+  } else {
+    console.error(editHook ? `AgentBridge blocked this edit because the ownership check failed: ${e.message}` : `Error: ${e.message}`);
+    process.exitCode = editHook ? 2 : 1;
+  }
 }

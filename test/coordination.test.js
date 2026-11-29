@@ -154,8 +154,8 @@ test("inbox gives each actor a compact typed view and only new changes with --si
   assert.throws(() => co.inbox(cwd, ""), /Actor required/);
   const text = co.inboxText(co.inbox(cwd, "codex"));
   assert.match(text, /Handoffs waiting for you\n- Canvas rendering from claude/);
-  assert.match(text, /Do not edit \(owned by others\)/);
-  assert.match(co.inboxText(co.inbox(cwd, "nobody", { since: new Date(Date.now() + 1e6).toISOString() })), /Do not edit|Nothing for you/);
+  assert.match(text, /Others are working on \(tell the user before you change these\)/);
+  assert.match(co.inboxText(co.inbox(cwd, "nobody", { since: new Date(Date.now() + 1e6).toISOString() })), /Others are working on|Nothing for you/);
 });
 
 test("stored task and project decision records match the published schema", (t) => {
