@@ -56,6 +56,21 @@ test("by default the edit hook warns the agent whose file it is and lets the edi
   conforms(check, "check");
 });
 
+test("by default a failing check lets the edit through and says so; the inbox asks to tell the user, not to stop", (t) => {
+  const cwd = repo(t);
+  const garbled = cli(cwd, ["hook", "pre-edit", "--actor", "codex"], { input: "not json" });
+  assert.equal(garbled.status, 0, garbled.stderr);
+  assert.match(JSON.parse(garbled.stdout).hookSpecificOutput.additionalContext, /could not check who is working on this file .*the edit goes ahead/);
+  const task = c.addTask(cwd, "Fix pay", "ok", "claude", ["src/pay.js"]);
+  c.setStatus(cwd, task.id, "in_progress", "claude");
+  const inbox = cli(cwd, ["inbox", "--actor", "codex", "--format", "text"]).stdout;
+  assert.match(inbox, /Others are working on \(tell the user before you change these\)\n- src\/pay\.js — claude/);
+  assert.doesNotMatch(inbox, /Do not edit/);
+  team.setPolicy(cwd, "ownership", "block", "alice");
+  assert.match(cli(cwd, ["inbox", "--actor", "codex", "--format", "text"]).stdout, /Do not edit \(owned by others\)/);
+  assert.equal(cli(cwd, ["hook", "pre-edit", "--actor", "codex"], { input: "not json" }).status, 2, "block mode still fails closed");
+});
+
 test("policy ownership block makes the hooks refuse; only a person sets it", (t) => {
   const cwd = repo(t);
   const task = c.addTask(cwd, "Fix pay", "ok", "claude", ["src/pay.js"]);
